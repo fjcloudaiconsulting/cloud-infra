@@ -97,8 +97,8 @@ locals {
     # Zone read by a data source; its mail and verification records are managed (INFRA-277). DNS Read adds no access
     # beyond DNS Write: it only keeps this group list different from fjdev's (see above).
     fjio = ["Zone Read", "DNS Read", "DNS Write"]
-    # Zone read by a data source. This policy allows the cloudflare workspace to manage the follow-up's zone settings
-    # (minimum TLS, Always Use HTTPS, and HSTS), alongside the DNS records and www redirect.
+    # Zone read by a data source; its settings (minimum TLS, Always Use HTTPS, HSTS), every record and the www
+    # redirect rule are managed (INFRA-286).
     cnb = ["Zone Read", "Zone Settings Write", "DNS Write", "Dynamic URL Redirects Write"]
   }
 }
