@@ -923,9 +923,17 @@ same, and CoreDNS holds two replicas with a PDB (`clusters/hetzner/kube-system/c
 30 s. The TBD scheduler, the Ziftbook worker, Flux and metrics-server are single pods and move to the other node.
 Staging keeps one replica and is down until its pods move.
 
-**Access.** kubectl over NetBird can stop while a node is drained; break-glass is SSH to any other server
-(`ssh root@<public IPv4> k3s kubectl ...`, port 22 open to `ssh_allowed_cidrs` in `terraform/hetzner`), the same path
-as [Hetzner cluster bootstrap](#hetzner-cluster-bootstrap). Run drains over SSH for that reason.
+**Access.** Before draining, check which node holds the `netbird-state` volume.
+
+```bash
+PV=$(kubectl -n netbird get pvc netbird-state -o jsonpath='{.spec.volumeName}')
+kubectl describe pv "$PV"
+```
+
+Read `Node Affinity` for `kubernetes.io/hostname`. If it names the node being drained, kubectl over NetBird drops
+until the node is back and uncordoned. Run the drain and uncordon over SSH on another server with `k3s kubectl`, as
+shown below. Use the SSH path in [Hetzner cluster bootstrap](#hetzner-cluster-bootstrap) from a machine in
+`ssh_allowed_cidrs` in `terraform/hetzner`.
 
 **Planned drain**, one app node at a time, from a different server. Kernel reboots use `ansible/reboot.yml`, which does
 this for every node that needs it, db-1 last, and waits between nodes (ansible/README.md "Rolling reboot"; monthly, or
@@ -939,8 +947,9 @@ ssh root@$N1 k3s kubectl uncordon node-2
 
 While the node is cordoned, expect `Pending`: the evicted replica of each prod backend and frontend, the second CoreDNS
 (its spread counts db-1 as an empty node) and NetBird when it lived there. They schedule onto the node when it is
-uncordoned. Uncordon, and wait until `kubectl get deploy -A` shows every prod backend and frontend, cloudflared and
-CoreDNS at 2/2, before draining the other app node. Draining it earlier still evicts every pod without a PDB (Flux, the
+uncordoned. Before draining the other app node, run `kubectl --kubeconfig ~/.kube/hetzner get nodes` from the owner
+machine to confirm NetBird access is back. Wait until `kubectl get deploy -A` shows every prod backend and frontend,
+cloudflared and CoreDNS at 2/2. Draining it earlier still evicts every pod without a PDB (Flux, the
 scheduler, the worker, staging) and then times out on the PDB-covered ones, leaving it cordoned: uncordon it.
 Meanwhile `rollout status` times out and READY shows 1/2 for those Deployments; that is the cordon, not the release.
 
@@ -968,6 +977,9 @@ monthly `reboot.yml` run is overdue. `reboot.yml` clears it once the node is bac
    `client_addr` in `pg_stat_activity`).
 5. When the node is back, remove the taint (`... taint node <node> node.kubernetes.io/out-of-service-`); the Pending
    replicas schedule onto it.
+
+If the node holding `netbird-state` is permanently lost, use SSH for cluster access and follow step 4 (NetBird) in
+[Hetzner cluster bootstrap](#hetzner-cluster-bootstrap) to re-enroll the peer.
 
 ## Node memory and the upsize
 
