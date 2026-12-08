@@ -923,7 +923,8 @@ same, and CoreDNS holds two replicas with a PDB (`clusters/hetzner/kube-system/c
 30 s. The TBD scheduler, the Ziftbook worker, Flux and metrics-server are single pods and move to the other node.
 Staging keeps one replica and is down until its pods move.
 
-**Access.** Before draining, check which node holds the `netbird-state` volume.
+**Access.** Before draining, check which node holds the `netbird-state` volume (if NetBird is already down, run the
+same two commands over SSH on a server, as `ssh root@$N1 k3s kubectl ...`).
 
 ```bash
 PV=$(kubectl -n netbird get pvc netbird-state -o jsonpath='{.spec.volumeName}')
@@ -978,8 +979,11 @@ monthly `reboot.yml` run is overdue. `reboot.yml` clears it once the node is bac
 5. When the node is back, remove the taint (`... taint node <node> node.kubernetes.io/out-of-service-`); the Pending
    replicas schedule onto it.
 
-If the node holding `netbird-state` is permanently lost, use SSH for cluster access and follow step 4 (NetBird) in
-[Hetzner cluster bootstrap](#hetzner-cluster-bootstrap) to re-enroll the peer.
+If the node holding `netbird-state` is permanently lost, use SSH for cluster access. The claim stays bound to a
+local-path volume pinned to the dead node, so the pod stays `Pending` until both are gone: once the node is confirmed
+gone, delete the old peer in NetBird, then `k3s kubectl -n netbird delete pvc netbird-state` and its PV (remove the
+PV's finalizer if it hangs); Flux recreates the claim on its next sync. Then follow step 4 (NetBird) in
+[Hetzner cluster bootstrap](#hetzner-cluster-bootstrap) to re-enroll the peer with a new setup key.
 
 ## Node memory and the upsize
 
