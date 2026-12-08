@@ -276,7 +276,8 @@ provider argument is a change to those lists in the PR that needs it.
   and one-year HSTS with `includeSubDomains` and preload disabled. The `cloudflare` workspace token needs Zone Settings
   Write on this zone, granted in `terraform/cloudflare-tokens`. Without that permission, the plan can pass but applying
   the settings fails with HTTP 403. The registration stays at the previous registrar.
-  To back out, apply the previous values (TLS 1.0 minimum, HSTS off, Always Use HTTPS on) and keep the resources declared.
+  To back out, apply TLS 1.0 minimum and HSTS `max_age = 0` (still sent, so browsers drop the pin; "off" leaves them
+  pinned for up to a year), keep Always Use HTTPS on, and keep the resources declared.
 - `fjconsulting.dev` apex: its Google mail records are outside Terraform, including the SPF record `v=spf1 include:_spf.google.com ~all` (edited by hand 2026-11-18). Keep one SPF record per name.
 - DNSSEC and CAA on both app zones (INFRA-231, `terraform/cloudflare/dns_security.tf`): signing on, the DS at .com published by Cloudflare Registrar on its own (no hand step); CAA `issue` for the CAs Cloudflare issues from (Let's Encrypt, Google Trust Services, SSL.com, Sectigo). A service that brings its own certificate on these zones needs its CA there first.
 - Hostnames (owner ruling 2026-10-03): staging `dev.<domain>`, production `app.<domain>`, other services
