@@ -19,7 +19,7 @@ because a network attached after first boot is missing from cloud-init's netplan
 ## Prerequisites (the machine running Ansible)
 
 - Run every command from this directory (`ansible/`), so `ansible.cfg` applies.
-- ansible-core 2.22 (CI pins 2.22.0), the Python `netaddr` library (`k3s.orchestration` uses `ansible.utils.ipwrap`),
+- ansible-core 2.22 (CI pins the patch release in `requirements-ci.txt`), the Python `netaddr` library (`k3s.orchestration` uses `ansible.utils.ipwrap`),
   `sops`, and the Ansible age key: `export SOPS_AGE_KEY_FILE=~/.config/sops/age/ansible-hetzner.txt`. The owner's
   cluster key is never needed for Ansible.
 - `kubectl` on this machine. The k3s play checks it first: without it the collection silently skips fetching the
