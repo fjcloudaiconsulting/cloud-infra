@@ -272,9 +272,9 @@ provider argument is a change to those lists in the PR that needs it.
   `carol-nails-bar` as a custom domain at launch. `terraform/cloudflare/carolnailsbar_nl.tf` manages the DNS-only mail
   and verification records, the proxied `www` CNAME and the `cnb_redirects` rule, which sends `www` to the HTTPS apex
   with a 301 that preserves the path and query. Legacy `/about` and `/about/` links on either host go directly to the
-  English studio section. The owner enabled Always Use HTTPS by hand on 2026-11-26. The workspace token's `cnb`
-  policy has no Zone Settings Write permission. HSTS remains off pending the owner's decision. The registration stays
-  at the previous registrar.
+  English studio section. `app_zone_settings` in `terraform/cloudflare/main.tf` manages minimum TLS 1.2, Always Use HTTPS,
+  and one-year HSTS with `includeSubDomains` and preload disabled. Apply the workspace token's Zone Settings Write
+  grant (PR #420) first. The registration stays at the previous registrar.
 - `fjconsulting.dev` apex: its Google mail records are outside Terraform, including the SPF record `v=spf1 include:_spf.google.com ~all` (edited by hand 2026-11-18). Keep one SPF record per name.
 - DNSSEC and CAA on both app zones (INFRA-231, `terraform/cloudflare/dns_security.tf`): signing on, the DS at .com published by Cloudflare Registrar on its own (no hand step); CAA `issue` for the CAs Cloudflare issues from (Let's Encrypt, Google Trust Services, SSL.com, Sectigo). A service that brings its own certificate on these zones needs its CA there first.
 - Hostnames (owner ruling 2026-10-03): staging `dev.<domain>`, production `app.<domain>`, other services
@@ -317,7 +317,7 @@ the attach. Recreate one with the Cloudflare API (`PUT /accounts/<account>/worke
 |---|---|---|
 | `ziftbook.com`, `www.ziftbook.com` | `ziftbook-landing` (www 301ed by the `ziftbook_redirects` zone rule before the Worker, INFRA-131; http by Always Use HTTPS and the Worker) | before 2026-10-04 |
 | `thebetterdecision.com` | `tbd-landing` | INFRA-61. Not `www`: the `tbd_redirects` rule in `terraform/cloudflare` 301s it to the apex |
-| `carolnailsbar.nl` | `carol-nails-bar` (`www` 301s via the `cnb_redirects` zone rule, and Always Use HTTPS redirects HTTP) | 2026-11-26, INFRA-286 |
+| `carolnailsbar.nl` | `carol-nails-bar` (`www` 301s via `cnb_redirects`, and Always Use HTTPS in `app_zone_settings` redirects HTTP) | 2026-11-26, INFRA-286 |
 
 Who can put code on a zone and the token scopes: see the owner's private ops notes. Token scopes change only in `terraform/cloudflare-tokens`.
 
