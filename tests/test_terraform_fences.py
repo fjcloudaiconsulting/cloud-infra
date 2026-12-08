@@ -530,6 +530,28 @@ def stacks():
     return {d.name: d for d in sorted(TERRAFORM.iterdir()) if d.is_dir() and any(d.glob("*.tf"))}
 
 
+class CloudflareWorkspacePolicies(unittest.TestCase):
+    def test_zone_permission_sets_are_distinct(self):
+        path = TERRAFORM / "cloudflare-tokens/main.tf"
+        text, code = lex(path.read_text())
+        match = re.search(r"(?m)^[ \t]*cloudflare_workspace_policies\s*=\s*\{", text)
+        self.assertIsNotNone(match, f"{path.name}: cloudflare_workspace_policies is missing")
+        start = match.end()
+        entries = items(text, code, start, close(text, code, start))
+        self.assertTrue(entries)
+
+        zones_by_groups = {}
+        for zone, value in entries:
+            self.assertIsNotNone(zone, f"expected a zone name in {value!r}")
+            self.assertRegex(value, rf"^=\s*\[\s*(?:{PLAIN}\s*,\s*)*(?:{PLAIN}\s*)?\]$")
+            groups = frozenset(re.findall(PLAIN, value))
+            if groups in zones_by_groups:
+                self.fail(f"{zones_by_groups[groups]} and {zone} have the same permission groups. "
+                          "See the comment above cloudflare_workspace_policies in "
+                          "terraform/cloudflare-tokens/main.tf.")
+            zones_by_groups[groups] = zone
+
+
 class LockFilesAndVersions(unittest.TestCase):
     def test_repo_lock_files_hash_both_platforms(self):
         self.assertGreaterEqual(len(stacks()), 4)
