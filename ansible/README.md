@@ -19,7 +19,7 @@ because a network attached after first boot is missing from cloud-init's netplan
 ## Prerequisites (the machine running Ansible)
 
 - Run every command from this directory (`ansible/`), so `ansible.cfg` applies.
-- ansible-core 2.21 (CI pins 2.21.5), the Python `netaddr` library (`k3s.orchestration` uses `ansible.utils.ipwrap`),
+- ansible-core 2.22 (CI pins the patch release in `requirements-ci.txt`), the Python `netaddr` library (`k3s.orchestration` uses `ansible.utils.ipwrap`),
   `sops`, and the Ansible age key: `export SOPS_AGE_KEY_FILE=~/.config/sops/age/ansible-hetzner.txt`. The owner's
   cluster key is never needed for Ansible.
 - `kubectl` on this machine. The k3s play checks it first: without it the collection silently skips fetching the
@@ -235,9 +235,14 @@ kernel; a node behind the others is the hint).
 3. After it: `kubectl get nodes -o wide` (same kernel everywhere, all Ready, none SchedulingDisabled), then the
    post-deploy smoke for `tbd-prod` and `ziftbook-prod` (Actions > Post-deploy Smoke > Run workflow).
 
-A run that stops halfway leaves that node cordoned: fix the cause, `kubectl uncordon <node>`, then rerun (finished
-nodes are skipped, they no longer need a reboot). It also stops if a node asks for a reboot again right after booting (the daily
-upgrade timer installed a newer kernel): rerun it later.
+If the run stops after draining and before uncordoning, the node stays cordoned. On an app node, the second replicas of
+the prod Deployments, cloudflared, and CoreDNS stay Pending, leaving prod on one replica. If the cordoned node is node-2,
+kubectl over NetBird is also unavailable because the NetBird volume is pinned there.
+
+Fix the cause and verify that the rebooted node is Ready and `/readyz/etcd` returns `ok` on every server. SSH to another
+server, run `k3s kubectl uncordon <node>`, then rerun `reboot.yml`. Finished nodes are skipped because they no longer need
+a reboot. If a node asks for another reboot right after booting because the daily upgrade timer installed a newer kernel,
+rerun it later.
 
 ## Rebuilding one node
 
