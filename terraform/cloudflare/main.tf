@@ -154,6 +154,9 @@ locals {
     tbd      = cloudflare_zone.tbd.id
     ziftbook = data.cloudflare_zone.ziftbook.id
   }
+  # Keep DNSSEC, CAA, and auth rate limiting scoped to TBD and Ziftbook.
+  app_settings_zones = merge(local.app_zones, { cnb = data.cloudflare_zone.cnb.id })
+
   app_zone_settings = {
     min_tls_version  = "1.2"
     always_use_https = "on"
@@ -177,11 +180,11 @@ locals {
 # applying the old value ("off", max_age = 0), never by deleting it.
 resource "cloudflare_zone_setting" "app" {
   for_each = {
-    for pair in setproduct(keys(local.app_zones), keys(local.app_zone_settings)) :
+    for pair in setproduct(keys(local.app_settings_zones), keys(local.app_zone_settings)) :
     "${pair[0]}/${pair[1]}" => { zone = pair[0], setting = pair[1] }
   }
 
-  zone_id    = local.app_zones[each.value.zone]
+  zone_id    = local.app_settings_zones[each.value.zone]
   setting_id = each.value.setting
   value      = local.app_zone_settings[each.value.setting]
 }
