@@ -1,4 +1,5 @@
 """Image provenance check: gh stubbed, real git (INFRA-107). Stdlib only."""
+import json
 import os
 import pathlib
 import subprocess
@@ -6,14 +7,26 @@ import tempfile
 import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / ".github/scripts/check-image-provenance.sh"
-SAN = "https://github.com/fjcloudaiconsulting/.github/.github/workflows/build-image.yml@refs/tags/v1"
+BUILD_IMAGE = "https://github.com/fjcloudaiconsulting/.github/.github/workflows/build-image.yml@"
+PIN, PIN2 = "c" * 40, "d" * 40
+# Only v1.X.Y release tags of the org .github repo are allowed pins (INFRA-292): not the moving v1, another major,
+# a pre-release, a lookalike name or a non-SHA.
+ORG_TAGS = json.dumps([{"name": n, "commit": {"sha": c}} for n, c in (
+    ("v1.7.0", PIN), ("v1.6.2", PIN2), ("v1", "e" * 40), ("v2.0.0", "f" * 40), ("v10.0.0", "4" * 40),
+    ("v1.8.0-rc.1", "5" * 40), ("v1.7.0x", "6" * 40), ("v1.5.0", "not-a-sha"))])
+SIGNER = (r"^https://github\.com/fjcloudaiconsulting/\.github/\.github/workflows/build-image\.yml"
+          f"@(refs/tags/v1|{PIN}|{PIN2})$")
 D1, D2 = "a" * 64, "b" * 64
 TAG_COMMIT = "1" * 40  # what `gh api .../commits/refs/tags/vX` returns
 # `gh api` answers only the exact tag path of the tags a test sets up, so a bare tag or `main` lookup fails.
-# The stub plays the attestation: made on ATT_REF at ATT_COMMIT. Like gh it fails when a given flag disagrees,
-# and, like gh, an omitted flag is not checked.
+# The org tag list runs the script's own --jq over ORG_TAGS. The stub plays the attestation: made on ATT_REF at
+# ATT_COMMIT by ATT_SIGNER. Like gh it fails when a given flag disagrees, and, like gh, an omitted flag is not checked.
 STUB = """#!/usr/bin/env bash
 echo "$*" >> "$GH_LOG"
+if [[ "$1 $2 $3 $4" == "api --paginate repos/fjcloudaiconsulting/.github/tags?per_page=100 --jq" ]]; then
+  [[ -z "${API_FAIL:-}" ]] || exit 1
+  jq -r "$5" <<<"$ORG_TAGS"; exit
+fi
 if [[ "$1" == api ]]; then
   [[ -z "${API_FAIL:-}" ]] && grep -qxF "$2" <<<"$API_PATHS" || exit 1
   [[ "$3 $4" == "--jq .sha" ]] || exit 2
@@ -25,10 +38,12 @@ while (($#)); do
   case "$1" in
     --source-ref) ref="$2"; shift ;;
     --source-digest) dig="$2"; shift ;;
+    --cert-identity-regex) signer="$2"; shift ;;
   esac
   shift
 done
-[[ -z "${ref:-}" || "$ref" == "$ATT_REF" ]] && [[ -z "${dig:-}" || "$dig" == "$ATT_COMMIT" ]] || { echo "no matching attestation" >&2; exit 1; }
+[[ -z "${ref:-}" || "$ref" == "$ATT_REF" ]] && [[ -z "${dig:-}" || "$dig" == "$ATT_COMMIT" ]] \\
+  && [[ -z "${signer:-}" || "$ATT_SIGNER" =~ $signer ]] || { echo "no matching attestation" >&2; exit 1; }
 """
 
 
@@ -45,7 +60,7 @@ def git(d, *a):
                    env=GIT_ENV)
 
 
-def run(base_files, head_files, *, att_ref="refs/heads/main", att_commit=TAG_COMMIT,
+def run(base_files, head_files, *, att_ref="refs/heads/main", att_commit=TAG_COMMIT, att_signer=BUILD_IMAGE + PIN,
         tags=(("tbd", "v1.0.0"), ("ziftbook", "v1.0.0")), api_fail=False):
     """base_files/head_files: {path: image ref, or a whole file when it holds a newline} under clusters/ in the base
     and head commits."""
@@ -68,7 +83,8 @@ def run(base_files, head_files, *, att_ref="refs/heads/main", att_commit=TAG_COM
         r = subprocess.run(
             ["bash", str(SCRIPT)], capture_output=True, text=True, cwd=d,
             env={**GIT_ENV, "PATH": f"{bin_}:{os.environ['PATH']}", "GH_LOG": str(d.parent / "log"), "BASE": "base",
-                 "TAG_COMMIT": TAG_COMMIT, "ATT_REF": att_ref, "ATT_COMMIT": att_commit,
+                 "TAG_COMMIT": TAG_COMMIT, "ATT_REF": att_ref, "ATT_COMMIT": att_commit, "ATT_SIGNER": att_signer,
+                 "ORG_TAGS": ORG_TAGS,
                  "API_PATHS": "\n".join(f"repos/fjcloudaiconsulting/{r}/commits/refs/tags/{t}" for r, t in tags),
                  "API_FAIL": "1" if api_fail else ""},
         )
@@ -84,7 +100,7 @@ class Provenance(unittest.TestCase):
         self.assertIn("verified tbd/backend v1.0.0", r.stdout)
         self.assertIn("--repo fjcloudaiconsulting/tbd ", log)
         self.assertIn("--repo fjcloudaiconsulting/ziftbook ", log)
-        self.assertIn(f"--cert-identity {SAN}", log)
+        self.assertIn(f"--cert-identity-regex {SIGNER}", log)
         self.assertIn("--deny-self-hosted-runners", log)
         self.assertIn(f"oci://ghcr.io/fjcloudaiconsulting/tbd/backend@sha256:{D1}", log)
 
@@ -127,6 +143,22 @@ class Provenance(unittest.TestCase):
     def test_attestation_at_another_commit_fails_on_source_digest(self):
         r, _ = run({"a.yaml": ref(digest="")}, {"a.yaml": ref()}, att_commit="2" * 40)
         self.assertNotEqual(r.returncode, 0)
+
+    def test_signer_is_v1_or_a_v1_release_pin(self):
+        for signer, ok in (("refs/tags/v1", True), (PIN, True), (PIN2, True), ("e" * 40, False), ("f" * 40, False),
+                           ("5" * 40, False), ("refs/heads/main", False), (PIN + "x", False), ("refs/tags/v1.7.0", False)):
+            with self.subTest(signer=signer):
+                r, _ = run({"a.yaml": ref(digest="")}, {"a.yaml": ref()}, att_signer=BUILD_IMAGE + signer)
+                self.assertEqual(r.returncode == 0, ok, r.stderr)
+        r, _ = run({"a.yaml": ref(digest="")}, {"a.yaml": ref()},
+                   att_signer=BUILD_IMAGE.replace("fjcloudaiconsulting/", "fjcloudaiconsultingX/") + PIN)
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_failed_org_tag_list_fails_and_never_verifies(self):
+        r, log = run({"a.yaml": ref(digest="")}, {"a.yaml": ref()}, api_fail=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(".github/tags", log)
+        self.assertNotIn("attestation verify", log)
 
     def test_unchanged_ref_is_skipped(self):
         # A legacy tag-only ref untouched by the diff must not block, and gh is never called.
