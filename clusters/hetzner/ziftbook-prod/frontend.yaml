@@ -58,7 +58,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: ghcr.io/fjcloudaiconsulting/ziftbook/frontend:v0.47.1@sha256:f0abf89853a18c4e72a7187d33a91e6332853d0045434eea5e869eafc7434a5b
+          image: ghcr.io/fjcloudaiconsulting/ziftbook/frontend:v0.48.0@sha256:c907b7a8fec149d1d49f1a726ca2c995e4f69594dafc7ce5e0d337517dd2b1e2
           ports:
             - containerPort: 3000
           env:
