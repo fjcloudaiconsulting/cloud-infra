@@ -54,7 +54,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mcp
-          image: ghcr.io/fjcloudaiconsulting/tbd/mcp:v0.314.0@sha256:573caced321f21047ed64d47c390a23b8b89f6ab608ae0c0285af9d826246711
+          image: ghcr.io/fjcloudaiconsulting/tbd/mcp:v0.315.1@sha256:4ca6a6858f2d27e9cd5978e91fb61cd71af9cf276d0dacebee3c56ad109acfdb
           # The image CMD (tbd backend/Dockerfile.mcp) with a narrower --forwarded-allow-ips, as in tbd-prod/backend.yaml (INF-01).
           args: [uvicorn, "app.mcp_main:app", --host, 0.0.0.0, --port, "8001", --ws, none, --proxy-headers, --forwarded-allow-ips, 10.42.0.0/16]
           ports:
