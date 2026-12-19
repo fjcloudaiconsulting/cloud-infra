@@ -46,7 +46,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: ghcr.io/fjcloudaiconsulting/tbd/migrations:v0.315.1@sha256:1793210a01cb5a970df1059aa27a3f7aae003f51e3e9cae5a8c247da1e98d9ff
+          image: ghcr.io/fjcloudaiconsulting/tbd/migrations:v0.315.2@sha256:23cc0953ed9b75315c6353107fb580f4d39a6600ee0ab2e5bcdd4fe95ea71b0f
           env:
             - name: APP_ENV
               value: production
@@ -81,7 +81,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: backend
-          image: ghcr.io/fjcloudaiconsulting/tbd/backend:v0.315.1@sha256:61e8d088fca25f4842476d05d240e84e3e99f600197c5106ee644fd3ecf79221
+          image: ghcr.io/fjcloudaiconsulting/tbd/backend:v0.315.2@sha256:4fa0e8ae200f6376e4f13641b49a5f409016b8589eb51404f572c3789bbc7aaf
           # The image CMD with a narrower --forwarded-allow-ips, as in tbd-prod/backend.yaml (INF-01).
           args: [uvicorn, "app.main:app", --host, 0.0.0.0, --port, "8000", --ws, none, --proxy-headers, --forwarded-allow-ips, 10.42.0.0/16]
           ports:
