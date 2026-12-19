@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: ghcr.io/fjcloudaiconsulting/ziftbook/migrations:v0.48.0@sha256:e43008ea34f091b2fce41e77ce7a3ce31069da865bbf12b2db10cf2cb26a100d
+          image: ghcr.io/fjcloudaiconsulting/ziftbook/migrations:v0.49.0@sha256:457406bd6c4e46be29bf91f85f4f0a726d8c8d1b224395ac0179005ffc9b31e8
           envFrom:
             - configMapRef:
                 name: otel # otel.yaml
@@ -57,7 +57,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: worker
-          image: ghcr.io/fjcloudaiconsulting/ziftbook/backend:v0.48.0@sha256:f78681954a80f15f2f77c629667d2d80b7d07d8ac89fb33df72d0dc809abb1bf
+          image: ghcr.io/fjcloudaiconsulting/ziftbook/backend:v0.49.0@sha256:3af3191680d023b2941b630d56b19656b49e62a9be7208028366337ad511e485
           command: [python, -m, app.worker]
           envFrom:
             - configMapRef:
