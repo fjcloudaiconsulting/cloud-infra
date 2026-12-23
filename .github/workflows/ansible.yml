@@ -18,7 +18,7 @@ permissions:
 jobs:
   ansible:
     name: Ansible checks
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-26.04' || fromJSON('["self-hosted", "homelab"]') }}
     defaults:
       run:
         working-directory: ansible
