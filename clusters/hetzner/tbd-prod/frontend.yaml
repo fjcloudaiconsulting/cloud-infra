@@ -59,7 +59,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: ghcr.io/fjcloudaiconsulting/tbd/frontend:v0.314.0@sha256:68c481508240c84ff56d38ac3335e10a7517b891caa35e7ea1c308a575650916
+          image: ghcr.io/fjcloudaiconsulting/tbd/frontend:v0.315.3@sha256:016a453ad7fe04cde4edba32f18fd3607ba29736a9c00409c3437e5f01524ca9
           ports:
             - containerPort: 3000
           env:
