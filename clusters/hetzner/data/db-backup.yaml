@@ -303,7 +303,7 @@ spec:
                   mountPath: /scripts
           containers:
             - name: upload
-              image: amazon/aws-cli:2.43.0@sha256:6e08ed820312fb8d9046b999a92a20c542def4c7731db8117f79537795d4020c
+              image: amazon/aws-cli:2.44.1@sha256:376715c9991e3370ee6580edaf4eaf488a4d9a04274b35bd9db76771f9e0d959
               command: [bash, /scripts/upload.sh]
               env:
                 - name: HOME

@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: log-retention
-          image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+          image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
           # One pass an hour, the first at pod start. A failed or hung pass (600 s cap, the CronJob's deadline) only skips
           # its heartbeat, which LogRetentionStale reports; the loop goes on.
           command:
