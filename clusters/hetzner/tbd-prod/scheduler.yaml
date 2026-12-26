@@ -40,7 +40,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: scheduler
-          image: ghcr.io/fjcloudaiconsulting/tbd/backend:v0.315.3@sha256:0a1d2063ccba1502a15b06cef664bb601042f86b15f9f8e86ccef6aa17306ffc
+          image: ghcr.io/fjcloudaiconsulting/tbd/backend:v0.315.4@sha256:dd498b33c887d1b487a9b1ad630c321a515eb4af41b5d8be2f43a30b114aedd4
           envFrom:
             - configMapRef:
                 name: otel # otel.yaml
