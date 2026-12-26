@@ -73,7 +73,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: ghcr.io/fjcloudaiconsulting/tbd/migrations:v0.315.3@sha256:845f1b3604ad0861a505a3d16ad06e59a9932c8448649890ed475d06eb8d58ef
+          image: ghcr.io/fjcloudaiconsulting/tbd/migrations:v0.315.4@sha256:8e08cfb2d9c44e3821601b06dec207eafeb75c85e03efda3aa3bcb98bfe913bd
           env:
             - name: APP_ENV
               value: production
@@ -108,7 +108,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: backend
-          image: ghcr.io/fjcloudaiconsulting/tbd/backend:v0.315.3@sha256:0a1d2063ccba1502a15b06cef664bb601042f86b15f9f8e86ccef6aa17306ffc
+          image: ghcr.io/fjcloudaiconsulting/tbd/backend:v0.315.4@sha256:dd498b33c887d1b487a9b1ad630c321a515eb4af41b5d8be2f43a30b114aedd4
           args: [uvicorn, "app.main:app", --host, 0.0.0.0, --port, "8000", --ws, none, --proxy-headers, --forwarded-allow-ips, 10.42.0.0/16]
           ports:
             - containerPort: 8000
